@@ -32,11 +32,14 @@ Before making changes, analyze the project:
    - Look for `Package.swift` or SPM dependencies in `.xcodeproj` (Swift Package Manager)
    - Check for `Cartfile` (Carthage)
    
-   **Selection priority:**
-   - If only CocoaPods → use CocoaPods
+   **Selection priority — SPM is the primary install method:**
    - If only SPM → use SPM
-   - If both CocoaPods and SPM → prefer SPM
-   - If none found → suggest SPM (recommended for new projects)
+   - If both CocoaPods and SPM → use SPM
+   - If none found → use SPM
+   - If only CocoaPods → still add DIOSDK via SPM (SPM packages work alongside a Podfile)
+   - Fallback: CocoaPods with DIOSDK pinned to `4.8.2`, only when SPM cannot be used or the user asks for CocoaPods.
+     CocoaPods trunk became read-only on December 2, 2026: 4.8.2 is the last DIOSDK version published there,
+     and newer versions are SPM-only. Warn the user about this when falling back.
 
 2. **Verify compatibility**:
    - iOS deployment target must be >= 12.0
@@ -130,13 +133,15 @@ https://github.com/displayio/DIOSDK
 
 Select version: `{LATEST_VERSION}` (from Phase 1)
 
-#### For CocoaPods (Podfile):
+#### Fallback: CocoaPods (Podfile) — frozen at 4.8.2
+Use only when SPM cannot be used (see Phase 1). CocoaPods trunk is read-only since December 2, 2026,
+so `{LATEST_VERSION}` may not exist there — always pin `4.8.2`, the last version on CocoaPods:
 ```ruby
 platform :ios, '12.0'
 use_frameworks!
 
 target 'YourApp' do
-  pod 'DIOSDK', '~> {LATEST_VERSION}'
+  pod 'DIOSDK', '4.8.2'
 end
 ```
 
@@ -741,7 +746,7 @@ If still failing after 10 attempts → Report to user with detailed error log.
 | `Deployment target too low` | Update to iOS 12.0+ in project settings |
 | `Undefined symbol` | Check framework linking in Build Phases |
 | `Bitcode error` | Set Enable Bitcode = NO in Build Settings |
-| `Pod not found` | Run `pod repo update`, check Podfile syntax |
+| `Pod not found` | Run `pod repo update`, check Podfile syntax. DIOSDK newer than 4.8.2 is not on CocoaPods: pin `4.8.2` or switch to SPM |
 | `Sandbox error` | Clean build folder: `rm -rf ~/Library/Developer/Xcode/DerivedData` |
 | `Code signing error` | Check signing settings, may need manual fix |
 | `Architecture error` | Add arm64 to Valid Architectures, exclude i386 if needed |
@@ -866,4 +871,4 @@ After each phase, report:
 
 3. Extract version from URL path (e.g., `/sdk/4.7.4/DIOSDK.zip` → version `4.7.4`)
 
-4. Use this version for both SPM and CocoaPods integration
+4. Use this version for SPM. For the CocoaPods fallback always use `4.8.2` — the last version on CocoaPods trunk (read-only since December 2, 2026)
