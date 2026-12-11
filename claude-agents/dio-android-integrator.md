@@ -14,7 +14,7 @@ Integrate DIO SDK into Android projects with minimal disruption, following best 
 ## Required Information from User
 - **APP_ID**: From DIO dashboard (required)
 - **Placement IDs**: For each ad type needed
-- **Ad Types**: interstitial, banner, medium rectangle, in-feed, interscroller, inline
+- **Ad Types**: interstitial, banner, in-feed (300x250), interscroller, interswipe, inline. Medium Rectangle is not supported: a 300x250 slot uses an in-feed placement.
 - **UI Framework**: Jetpack Compose or traditional Views
 - **Integration Mode**: 
   - Fresh integration (no existing ads)
@@ -256,7 +256,6 @@ object DioAdConfig {
     // Placement IDs from DIO dashboard
     const val INTERSTITIAL = "PLACEMENT_ID"
     const val BANNER = "PLACEMENT_ID"
-    const val MEDIUM_RECTANGLE = "PLACEMENT_ID"
     const val INFEED = "PLACEMENT_ID"
     const val INTERSCROLLER = "PLACEMENT_ID"
     const val INLINE = "PLACEMENT_ID"
@@ -557,6 +556,8 @@ fun showInterstitial(activity: Activity) {
                 loadedAd = null
                 // Load next ad here
             }
+            // Video/audio: playback finished. Interstitial display: the close-button countdown ended.
+            // Never close the ad here: interstitials close only through onClosed.
             override fun onAdCompleted(ad: Ad) { Log.d("DIO", "Completed") }
             override fun onFailedToShow(ad: Ad, error: DIOError) {
                 Log.e("DIO", "Show failed: ${error.message}")
@@ -585,6 +586,8 @@ public void showInterstitial(Activity activity) {
             // Load next ad here
         }
         
+        // Video/audio: playback finished. Interstitial display: the close-button countdown ended.
+        // Never close the ad here: interstitials close only through onClosed.
         @Override
         public void onAdCompleted(Ad ad) { Log.d("DIO", "Completed"); }
         
@@ -597,7 +600,7 @@ public void showInterstitial(Activity activity) {
 }
 ```
 
-#### Display Ads (Banner, MediumRectangle, InFeed, Interscroller, Inline):
+#### Display Ads (Banner, InFeed, Interscroller, Interswipe, Inline):
 
 **Java:**
 ```java
@@ -622,12 +625,6 @@ public ViewGroup bindDisplayAd(Context context, Ad ad, String placementId) {
             bannerContainer.bindTo(holder);
             break;
         }
-        case MEDIUMRECTANGLE: {
-            MediumRectanglePlacement mrPlacement = (MediumRectanglePlacement) placement;
-            MediumRectangleContainer mrContainer = mrPlacement.getContainer(ad.getRequestId());
-            mrContainer.bindTo(holder);
-            break;
-        }
         case INFEED: {
             InfeedPlacement infeedPlacement = (InfeedPlacement) placement;
             InfeedContainer infeedContainer = infeedPlacement.getContainer(ad.getRequestId());
@@ -638,6 +635,12 @@ public ViewGroup bindDisplayAd(Context context, Ad ad, String placementId) {
             InterscrollerPlacement isPlacement = (InterscrollerPlacement) placement;
             InterscrollerContainer isContainer = isPlacement.getContainer(ad.getRequestId());
             isContainer.bindTo(holder);
+            break;
+        }
+        case INTERSWIPE: {
+            InterswipePlacement iwPlacement = (InterswipePlacement) placement;
+            InterswipeContainer iwContainer = iwPlacement.getContainer(ad.getRequestId());
+            iwContainer.bindTo(holder);
             break;
         }
         case INLINE: {
@@ -670,14 +673,14 @@ fun bindDisplayAd(context: Context, ad: Ad, placementId: String): ViewGroup {
         AdUnitType.BANNER -> {
             (placement as BannerPlacement).getContainer(ad.requestId).bindTo(holder)
         }
-        AdUnitType.MEDIUMRECTANGLE -> {
-            (placement as MediumRectanglePlacement).getContainer(ad.requestId).bindTo(holder)
-        }
         AdUnitType.INFEED -> {
             (placement as InfeedPlacement).getContainer(ad.requestId).bindTo(holder)
         }
         AdUnitType.INTERSCROLLER -> {
             (placement as InterscrollerPlacement).getContainer(ad.requestId).bindTo(holder)
+        }
+        AdUnitType.INTERSWIPE -> {
+            (placement as InterswipePlacement).getContainer(ad.requestId).bindTo(holder)
         }
         AdUnitType.INLINE -> {
             (placement as InlinePlacement).getContainer(ad.requestId).bindTo(holder)
@@ -879,7 +882,7 @@ After each phase, report:
 | Placement not found | Verify placement ID, check SDK initialized |
 | No ads | Normal in active mode, verify placement is in test in dashboard |
 | Init timeout | Check internet, verify APP_ID |
-| Cannot fetch SDK version | Use fallback, ask user to check display.io docs manually or propose latest known version 5.5.4 |
+| Cannot fetch SDK version | Use fallback, ask user to check display.io docs manually or propose latest known version 5.8.3 |
 
 ## Important Rules
 
@@ -900,6 +903,6 @@ After each phase, report:
 ## How to Fetch Latest SDK Version
 
 Parse the directory listing at `https://maven.display.io/com/brandio/ads/sdk/`:
-- Look for version directories (e.g., `5.5.4/`, `5.6.0/`)
+- Look for version directories (e.g., `5.8.2/`, `5.8.3/`)
 - Select the highest semantic version
 - Ignore `-alpha`, `-beta`, `-rc` versions unless explicitly requested

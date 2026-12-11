@@ -7,7 +7,7 @@ AI-powered agents for automated DIO SDK integration using [Claude Code](https://
 | Agent | Platform | Description |
 |-------|----------|-------------|
 | `dio-android-integrator.md` | Android | Full SDK integration with waterfall support |
-| `dio-ios-integrator.md` | iOS | Coming soon |
+| `dio-ios-integrator.md` | iOS | Full SDK integration through Swift Package Manager (with or without Meta Audience Network), waterfall support |
 
 ## Quick Install
 

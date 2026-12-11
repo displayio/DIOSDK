@@ -14,7 +14,7 @@ Integrate DIO SDK into iOS projects with minimal disruption, following best prac
 ## Required Information from User
 - **APP_ID**: From DIO platform (required)
 - **Placement IDs**: For each ad type needed
-- **Ad Types**: interstitial, banner, medium rectangle, in-feed, interscroller, inline, native
+- **Ad Types**: interstitial, banner, in-feed (300x250), interscroller, interswipe, inline, native. Medium Rectangle is not supported: a 300x250 slot uses an in-feed placement.
 - **Integration Mode**: 
   - Fresh integration (no existing ads)
   - Primary with fallback (DIO first, existing SDKs as backup)
@@ -42,15 +42,15 @@ Before making changes, analyze the project:
      and newer versions are SPM-only. Warn the user about this when falling back.
 
 2. **Verify compatibility**:
-   - iOS deployment target must be >= 12.0
-   - ⚠️ If deployment target < 12.0, show warning and ask user:
+   - iOS deployment target must be >= 15.0 (DIOSDK 4.8.x requires iOS 15)
+   - ⚠️ If deployment target < 15.0, show warning and ask user:
      ```
-     ⚠️ WARNING: Unsupported platform. Minimum supported iOS version is 12.0.
+     ⚠️ WARNING: Unsupported platform. Minimum supported iOS version is 15.0.
      Your project has deployment target = [X]. 
-     DIO SDK may not work correctly on iOS < 12.0.
+     DIO SDK does not support iOS < 15.0.
      
      Options:
-     1. Update deployment target to 12.0 (recommended)
+     1. Update deployment target to 15.0 (recommended)
      2. Continue anyway (at your own risk)
      
      Do you want to proceed?
@@ -116,7 +116,7 @@ Before making changes, analyze the project:
 5. **Fetch latest SDK version**:
    - Fetch `https://raw.githubusercontent.com/displayio/DIOSDK/main/Package.swift`
    - Find URL pattern: `https://mp-cocoapods-hosting.s3.us-west-2.amazonaws.com/sdk/X.X.X/DIOSDK.zip`
-   - Extract version number from URL (e.g., `4.7.4`)
+   - Extract version number from URL (e.g., `4.8.4`)
    - Report: `📦 Latest DIO SDK version: X.X.X`
 
 Report all findings before proceeding.
@@ -131,13 +131,21 @@ Add to Xcode: File → Add Package Dependencies → Enter URL:
 https://github.com/displayio/DIOSDK
 ```
 
-Select version: `{LATEST_VERSION}` (from Phase 1)
+Select version: `{LATEST_VERSION}` (from Phase 1), rule **Up to Next Major Version**.
+
+Add **one** of the two products to the app target, never both:
+- `DIOSDK` — default. Brings Meta Audience Network (`FBAudienceNetwork`) with it.
+- `DIOSDK-WithoutFBAudienceNetwork` — the same SDK without Meta. Use it when the project already adds
+  `FBAudienceNetwork` itself (found in Phase 1), or when the user does not want Meta demand. If the app
+  still wants Meta demand, it keeps or adds `FBAudienceNetwork` on its own, in any version.
+
+Report which product was chosen and why.
 
 #### Fallback: CocoaPods (Podfile) — frozen at 4.8.2
 Use only when SPM cannot be used (see Phase 1). CocoaPods trunk is read-only since December 2, 2026,
 so `{LATEST_VERSION}` may not exist there — always pin `4.8.2`, the last version on CocoaPods:
 ```ruby
-platform :ios, '12.0'
+platform :ios, '15.0'
 use_frameworks!
 
 target 'YourApp' do
@@ -235,7 +243,6 @@ struct DioAdConfig {
     // Placement IDs from DIO platform
     static let interstitial = "PLACEMENT_ID"
     static let banner = "PLACEMENT_ID"
-    static let mediumRectangle = "PLACEMENT_ID"
     static let infeed = "PLACEMENT_ID"
     static let interscroller = "PLACEMENT_ID"
     static let inline = "PLACEMENT_ID"
@@ -249,7 +256,6 @@ struct DioAdConfig {
 + (NSString *)appId;
 + (NSString *)interstitial;
 + (NSString *)banner;
-+ (NSString *)mediumRectangle;
 + (NSString *)infeed;
 + (NSString *)interscroller;
 + (NSString *)inline;
@@ -261,7 +267,6 @@ struct DioAdConfig {
 + (NSString *)appId { return @"USER_APP_ID"; }
 + (NSString *)interstitial { return @"PLACEMENT_ID"; }
 + (NSString *)banner { return @"PLACEMENT_ID"; }
-+ (NSString *)mediumRectangle { return @"PLACEMENT_ID"; }
 + (NSString *)infeed { return @"PLACEMENT_ID"; }
 + (NSString *)interscroller { return @"PLACEMENT_ID"; }
 + (NSString *)inline { return @"PLACEMENT_ID"; }
@@ -402,6 +407,8 @@ func setupEventHandler(for ad: DIOAd) {
         case .onClosed:
             print("DIO: Ad closed")
         case .onAdCompleted:
+            // Video/audio: playback finished. Interstitial display: the close-button countdown ended.
+            // Never close or dismiss the ad here: interstitials close only on .onClosed.
             print("DIO: Ad completed")
         case .onSwipedOut:
             print("DIO: Ad swiped out")
@@ -438,6 +445,8 @@ func setupEventHandler(for ad: DIOAd) {
                 NSLog(@"DIO: Ad closed");
                 break;
             case DIOAdEventOnAdCompleted:
+                // Video/audio: playback finished. Interstitial display: the close-button countdown ended.
+                // Never close or dismiss the ad here: interstitials close only on DIOAdEventOnClosed.
                 NSLog(@"DIO: Ad completed");
                 break;
             case DIOAdEventOnSwipedOut:
@@ -496,7 +505,7 @@ func showInterstitial(from viewController: UIViewController, ad: DIOAd) {
 }
 ```
 
-#### Inline-type Ads (Banner, MediumRectangle, InFeed, Interscroller, Inline)
+#### Inline-type Ads (Banner, InFeed, Interscroller, Interswipe, Inline)
 
 **Swift:**
 ```swift
@@ -743,7 +752,7 @@ If still failing after 10 attempts → Report to user with detailed error log.
 | Error | Auto-Fix |
 |-------|----------|
 | `No such module 'DIOSDK'` | Run `pod install --repo-update` or add SPM package |
-| `Deployment target too low` | Update to iOS 12.0+ in project settings |
+| `Deployment target too low` | Update to iOS 15.0+ in project settings |
 | `Undefined symbol` | Check framework linking in Build Phases |
 | `Bitcode error` | Set Enable Bitcode = NO in Build Settings |
 | `Pod not found` | Run `pod repo update`, check Podfile syntax. DIOSDK newer than 4.8.2 is not on CocoaPods: pin `4.8.2` or switch to SPM |
@@ -834,12 +843,12 @@ After each phase, report:
 
 | Error | Solution |
 |-------|----------|
-| Deployment target < 12.0 | Warn user, ask to update or proceed at own risk |
+| Deployment target < 15.0 | Warn user, ask to update or proceed at own risk |
 | Pod install failed | Check Podfile syntax, run `pod install --repo-update` |
 | Placement not found | Verify placement ID, check SDK initialized |
 | No ads | Normal in active mode, verify placement is in test in platform |
 | Init timeout | Check internet, verify APP_ID |
-| Cannot fetch SDK version | Use fallback, ask user to check github.com/displayio/DIOSDK or propose latest known version 4.7.4 |
+| Cannot fetch SDK version | Use fallback, ask user to check github.com/displayio/DIOSDK or propose latest known version 4.8.4 |
 
 ## Important Rules
 
@@ -850,7 +859,7 @@ After each phase, report:
 5. 📱 Auto-detect SwiftUI vs UIKit from codebase before generating UI code
 6. 🔍 Scan for existing ad SDKs to avoid conflicts
 7. 🔢 NEVER hardcode SDK version - always fetch from github.com/displayio/DIOSDK Package.swift
-8. ⚠️ ALWAYS warn if deployment target < 12.0 and ask for confirmation
+8. ⚠️ ALWAYS warn if deployment target < 15.0 and ask for confirmation
 9. 🔄 NEVER remove existing ad SDK code - keep it as fallback
 10. 🥇 DIO SDK should ALWAYS be the PRIMARY ad source, existing SDKs are FALLBACK
 11. 📍 Find ALL ad integration points in codebase and add DIO to each
@@ -869,6 +878,6 @@ After each phase, report:
    url: "https://mp-cocoapods-hosting.s3.us-west-2.amazonaws.com/sdk/X.X.X/DIOSDK.zip"
    ```
 
-3. Extract version from URL path (e.g., `/sdk/4.7.4/DIOSDK.zip` → version `4.7.4`)
+3. Extract version from URL path (e.g., `/sdk/4.8.4/DIOSDK.zip` → version `4.8.4`)
 
 4. Use this version for SPM. For the CocoaPods fallback always use `4.8.2` — the last version on CocoaPods trunk (read-only since December 2, 2026)
