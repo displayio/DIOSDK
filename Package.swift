@@ -26,8 +26,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "DIOSDK",
-            url: "https://mp-cocoapods-hosting.s3.us-west-2.amazonaws.com/sdk/4.8.4/DIOSDK.zip",
-            checksum: "234764eeb7fe820e3afaad0194d9d674053363f7d1d3beea44452f6368051cdb"
+            url: "https://mp-cocoapods-hosting.s3.us-west-2.amazonaws.com/sdk/4.8.5/DIOSDK.zip",
+            checksum: "61b337dd123651293886757d6e425d4007605f6af56c6cdc678f18e855d9ee10"
         ),
         .target(
             name: "DIOSDKWrapper",
