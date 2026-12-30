@@ -116,7 +116,7 @@ Before making changes, analyze the project:
 5. **Fetch latest SDK version**:
    - Fetch `https://raw.githubusercontent.com/displayio/DIOSDK/main/Package.swift`
    - Find URL pattern: `https://mp-cocoapods-hosting.s3.us-west-2.amazonaws.com/sdk/X.X.X/DIOSDK.zip`
-   - Extract version number from URL (e.g., `4.8.4`)
+   - Extract version number from URL (e.g., `4.8.5`)
    - Report: `📦 Latest DIO SDK version: X.X.X`
 
 Report all findings before proceeding.
@@ -848,7 +848,7 @@ After each phase, report:
 | Placement not found | Verify placement ID, check SDK initialized |
 | No ads | Normal in active mode, verify placement is in test in platform |
 | Init timeout | Check internet, verify APP_ID |
-| Cannot fetch SDK version | Use fallback, ask user to check github.com/displayio/DIOSDK or propose latest known version 4.8.4 |
+| Cannot fetch SDK version | Use fallback, ask user to check github.com/displayio/DIOSDK or propose latest known version 4.8.5 |
 
 ## Important Rules
 
@@ -878,6 +878,6 @@ After each phase, report:
    url: "https://mp-cocoapods-hosting.s3.us-west-2.amazonaws.com/sdk/X.X.X/DIOSDK.zip"
    ```
 
-3. Extract version from URL path (e.g., `/sdk/4.8.4/DIOSDK.zip` → version `4.8.4`)
+3. Extract version from URL path (e.g., `/sdk/4.8.5/DIOSDK.zip` → version `4.8.5`)
 
 4. Use this version for SPM. For the CocoaPods fallback always use `4.8.2` — the last version on CocoaPods trunk (read-only since December 2, 2026)
